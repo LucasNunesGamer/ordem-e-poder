@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ordem & Poder — Geopolítica Brasileira</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <div id="toast-unico"></div>
+
+  <!-- HUD SUPERIOR (ESTILO CONFLICT OF NATIONS) -->
+  <header class="hud-wrap">
+    <div class="hud-linha-1">
+      <div class="hud-user" onclick="abrirAba('perfil')">
+        <img id="hud-flag" class="flag" src="" alt="UF">
+        <span class="hud-nick">[PRN] Nunes</span>
+        <span id="hud-lvl" class="hud-lvl-pill">LVL 1</span>
+      </div>
+      <div class="hud-clock">
+        <i data-lucide="zap" size="11" color="#7ae35b"></i>
+        <span id="hud-regen">200/200</span>
+      </div>
+    </div>
+
+    <div class="hud-recursos">
+      <div class="res-slot" onclick="abrirAba('armazem')">
+        <i data-lucide="zap" size="13" color="#7ae35b"></i>
+        <span id="r-en" class="res-val" style="color:#7ae35b;">200</span>
+      </div>
+      <div class="res-slot" onclick="abrirAba('trabalho')">
+        <i data-lucide="banknote" size="13" color="#8be8a8"></i>
+        <span id="r-rs" class="res-val">1.5k</span>
+      </div>
+      <div class="res-slot" onclick="abrirAba('armazem')">
+        <i data-lucide="gem" size="13" color="#ffca2c"></i>
+        <span id="r-min" class="res-val">0</span>
+      </div>
+      <div class="res-slot" onclick="abrirAba('armazem')">
+        <i data-lucide="droplet" size="13" color="#4ae3fa"></i>
+        <span id="r-pet" class="res-val">0</span>
+      </div>
+      <div class="res-slot" onclick="abrirAba('armazem')">
+        <i data-lucide="shield-alert" size="13" color="#ff7a7a"></i>
+        <span id="r-tan" class="res-val">0</span>
+      </div>
+      <div class="res-ouro" onclick="abrirAba('perfil')">
+        <i data-lucide="coins" size="13"></i>
+        <span id="r-ouro">50</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL (NO PC, ADAPTA-SE PARA TELA LARGA) -->
+  <main class="conteudo">
+
+    <!-- 1. INÍCIO (CHAT PRINCIPAL) -->
+    <section id="aba-inicio" class="aba ativa">
+      <div class="status-strip">
+        <div class="status-local" onclick="abrirAba('mapas')">
+          <i data-lucide="map-pin" size="15" color="#4ae3fa"></i>
+          <div>
+            <div id="home-regiao" class="exo" style="font-weight:800; font-size:13px; line-height:1;">Zona da Mata</div>
+            <div id="home-estado" style="font-size:10px; color:var(--texto-sec); margin-top:2px;">Minas Gerais • Imposto 15%</div>
+          </div>
+        </div>
+        <div class="status-badges">
+          <div class="mini-badge" style="color:var(--ouro);"><i data-lucide="users" size="11"></i> 148</div>
+          <div class="mini-badge" style="color:#ff7a7a;" onclick="abrirAba('guerras')"><i data-lucide="flame" size="11"></i> 1 Guerra</div>
+        </div>
+      </div>
+
+      <div class="chat-tabs">
+        <button class="chat-tab ativo" onclick="trocarCanal('br', this)">Brasil</button>
+        <button class="chat-tab" onclick="trocarCanal('estado', this)">Estado</button>
+        <button class="chat-tab" onclick="trocarCanal('bloco', this)">Bloco</button>
+      </div>
+
+      <div id="chat-lista" class="chat-lista"></div>
+
+      <div class="chat-input-wrap">
+        <input id="chat-input" class="input-con" type="text" maxlength="200" placeholder="Mensagem no chat..." />
+        <button class="btn btn-ciano btn-sm" onclick="enviarChat()">Enviar</button>
+      </div>
+    </section>
+
+    <!-- 2. ARTIGOS -->
+    <section id="aba-artigos" class="aba">
+      <div class="sec-banner">
+        <div>
+          <div class="sec-banner-title">IMPRENSA &amp; DECRETOS</div>
+          <div class="sec-banner-sub">Comunicação oficial e jornais independentes</div>
+        </div>
+        <button class="btn btn-ouro btn-sm" onclick="toggleFormArt()">+ Publicar</button>
+      </div>
+
+      <div id="form-art" class="pad" style="display:none; background:#192730; border-bottom:1px solid var(--ciano-borda);">
+        <input id="art-tit" class="input-con" type="text" placeholder="Manchete ou Decreto..." />
+        <textarea id="art-txt" class="input-con" rows="3" placeholder="Conteúdo..."></textarea>
+        <button class="btn btn-verde btn-sm" onclick="publicarArtigo()">Confirmar Publicação</button>
+      </div>
+
+      <div id="lista-artigos" class="pad"></div>
+    </section>
+
+    <!-- 3. MAPAS -->
+    <section id="aba-mapas" class="aba" style="position:relative;">
+      <div id="mapa"></div>
+      <div id="gaveta-mapa" class="gaveta">
+        <div class="gaveta-head">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <img id="gm-flag" class="flag lg" src="" alt="">
+            <div>
+              <div id="gm-nome" class="exo" style="font-size:17px; font-weight:800;">Zona da Mata</div>
+              <div id="gm-estado" style="font-size:11px; color:var(--ouro); font-weight:600;">MINAS GERAIS</div>
+            </div>
+          </div>
+          <button class="btn btn-ciano btn-sm" style="padding:5px 8px;" onclick="fecharGaveta()"><i data-lucide="x" size="14"></i></button>
+        </div>
+        <div style="padding:12px 14px;">
+          <div class="grid-3-box">
+            <div class="stat-box-dark"><span>RECURSO</span><strong id="gm-rec" style="color:var(--ouro);">Minério</strong></div>
+            <div class="stat-box-dark"><span>IMPOSTO</span><strong id="gm-imp">15%</strong></div>
+            <div class="stat-box-dark"><span>MORAL</span><strong id="gm-mor" style="color:#7ae35b;">92%</strong></div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button class="btn btn-ciano" onclick="viajarRegiao()"><i data-lucide="navigation" size="14"></i> Viajar</button>
+            <button class="btn btn-vermelho" onclick="atacarRegiao()"><i data-lucide="swords" size="14"></i> Atacar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. BOLSA & ARMAZÉM -->
+    <section id="aba-armazem" class="aba">
+      <div class="sec-banner">
+        <div>
+          <div class="sec-banner-title">BOLSA &amp; ARMAZÉM</div>
+          <div class="sec-banner-sub">Negocie recursos e equipe suas tropas</div>
+        </div>
+        <i data-lucide="trending-up" size="26" color="#4ae3fa" style="opacity:0.75;"></i>
+      </div>
+
+      <div class="lista-con">
+        <div class="linha-con">
+          <div class="linha-left">
+            <div class="item-ico-box"><i data-lucide="gem" size="18" color="#ffca2c"></i></div>
+            <div>
+              <div class="item-nome">Minério de Ferro</div>
+              <div class="mono item-sub" style="color:#7ae35b;">Estoque: <span id="arm-min">0</span> un</div>
+            </div>
+          </div>
+          <button class="btn btn-verde btn-sm" onclick="vender('minerio', 20, event)">Vender (20 R$)</button>
+        </div>
+
+        <div class="linha-con">
+          <div class="linha-left">
+            <div class="item-ico-box"><i data-lucide="droplet" size="18" color="#4ae3fa"></i></div>
+            <div>
+              <div class="item-nome">Petróleo Bruto</div>
+              <div class="mono item-sub" style="color:#7ae35b;">Estoque: <span id="arm-pet">0</span> un</div>
+            </div>
+          </div>
+          <button class="btn btn-verde btn-sm" onclick="vender('petroleo', 30, event)">Vender (30 R$)</button>
+        </div>
+
+        <div class="linha-con">
+          <div class="linha-left">
+            <div class="item-ico-box"><i data-lucide="shield-alert" size="18" color="#ff7a7a"></i></div>
+            <div>
+              <div class="item-nome">Tanques de Guerra</div>
+              <div class="mono item-sub">Estoque: <span id="arm-tan" style="color:#fff;">0</span> (+150 DMG)</div>
+            </div>
+          </div>
+          <button class="btn btn-ciano btn-sm" onclick="comprar('tanques', 400)">Comprar (400)</button>
+        </div>
+
+        <div class="linha-con">
+          <div class="linha-left">
+            <div class="item-ico-box"><i data-lucide="battery-charging" size="18" color="#7ae35b"></i></div>
+            <div>
+              <div class="item-nome">Energético (+50 E)</div>
+              <div class="mono item-sub">Estoque: <span id="arm-ener" style="color:#fff;">2</span> un</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-verde btn-sm" onclick="usarEnergetico()">Usar</button>
+            <button class="btn btn-ciano btn-sm" onclick="comprar('energetico', 250)">+1</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. TRABALHO -->
+    <section id="aba-trabalho" class="aba">
+      <div class="sec-banner industria">
+        <div>
+          <div class="sec-banner-title">PRODUÇÃO REGIONAL</div>
+          <div id="trab-sub" class="sec-banner-sub">Zona da Mata • Imposto Estadual 15%</div>
+        </div>
+        <i data-lucide="factory" size="26" color="#7ae35b" style="opacity:0.75;"></i>
+      </div>
+
+      <div class="pad">
+        <div class="card-con">
+          <div class="card-top-row">
+            <div class="exo card-title">MINERADORA ESTADUAL</div>
+            <span class="mono" style="font-size:11px; color:#7ae35b;">+15 MINÉRIO</span>
+          </div>
+          <button class="btn btn-verde btn-full" onclick="trabalhar('minerio', event)">
+            <i data-lucide="hammer" size="15"></i> Trabalhar (+<span id="trab-sal">250</span> R$ • -10 E)
+          </button>
+        </div>
+
+        <div class="card-con">
+          <div class="card-top-row">
+            <div class="exo card-title">REFINARIA DE PETRÓLEO</div>
+            <span class="mono" style="font-size:11px; color:#4ae3fa;">+10 PETRÓLEO</span>
+          </div>
+          <button class="btn btn-ciano btn-full" onclick="trabalhar('petroleo', event)">
+            <i data-lucide="droplet" size="15"></i> Extrair Petróleo (+200 R$ • -10 E)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. GUERRAS -->
+    <section id="aba-guerras" class="aba">
+      <div class="sec-banner guerra">
+        <div>
+          <div class="sec-banner-title">FRENTE DE BATALHA</div>
+          <div class="sec-banner-sub">Conflito ativo no Sudeste</div>
+        </div>
+        <span id="war-timer" class="mono war-timer-pill">00:59:59</span>
+      </div>
+
+      <div class="pad">
+        <div class="card-con">
+          <div class="exo" style="text-align:center; font-size:16px; font-weight:800; margin-bottom:12px; color:var(--ouro);">VALE DO PARAÍBA</div>
+
+          <div class="war-versus">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <img class="flag lg" src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Bandeira_do_estado_de_S%C3%A3o_Paulo.svg/40px-Bandeira_do_estado_de_S%C3%A3o_Paulo.svg.png" alt="SP">
+              <div>
+                <div style="font-weight:700;">São Paulo</div>
+                <div id="w-atk" class="mono" style="font-size:11px; color:#ff7a7a;">14.500</div>
+              </div>
+            </div>
+            <span class="exo" style="font-weight:800; color:var(--ouro); font-size:16px;">VS</span>
+            <div style="display:flex; align-items:center; gap:8px; text-align:right;">
+              <div>
+                <div style="font-weight:700;">Rio de Janeiro</div>
+                <div id="w-def" class="mono" style="font-size:11px; color:#4ae3fa;">10.500</div>
+              </div>
+              <img class="flag lg" src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Bandeira_do_estado_do_Rio_de_Janeiro.svg/40px-Bandeira_do_estado_do_Rio_de_Janeiro.svg.png" alt="RJ">
+            </div>
+          </div>
+
+          <div class="war-bar">
+            <div id="wb-atk" class="war-atk" style="width:58%;">58%</div>
+            <div id="wb-def" class="war-def" style="width:42%;">42%</div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+            <button class="btn btn-vermelho" onclick="lutar('atk', event)"><i data-lucide="crosshair" size="15"></i> Atacar (-10 E)</button>
+            <button class="btn btn-ciano" onclick="lutar('def', event)"><i data-lucide="shield" size="15"></i> Defender (-10 E)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. PERFIL -->
+    <section id="aba-perfil" class="aba">
+      <div class="sec-banner">
+        <div>
+          <div class="sec-banner-title">COMANDANTE</div>
+          <div class="sec-banner-sub">Atributos, carreira e foto de perfil</div>
+        </div>
+        <span class="mono" style="font-size:11px; color:var(--ouro);">ID #0001</span>
+      </div>
+
+      <div class="pad">
+        <div class="card-con">
+          <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+            <div class="avatar-perfil-box" onclick="document.getElementById('file-av').click()">
+              <div id="perf-avatar"><i data-lucide="user" size="28" color="#9bb3c2"></i></div>
+              <input type="file" id="file-av" accept="image/*" style="display:none" onchange="trocarFoto(event)">
+            </div>
+            <div>
+              <div class="exo" style="font-size:20px; font-weight:800;">[PRN] Nunes</div>
+              <div id="perf-lvl" class="mono" style="font-size:11px; color:var(--ouro); margin-top:2px;">Nível 1 • 0 / 100 XP</div>
+              <div style="font-size:11px; color:var(--texto-sec); margin-top:4px;">Toque na foto • Dano: <strong id="perf-dano" style="color:#fff;">0</strong></div>
+            </div>
+          </div>
+
+          <div class="grid-3-box">
+            <div class="stat-box-dark">
+              <span>FORÇA</span>
+              <strong id="p-forca" class="exo" style="font-size:18px;">10</strong>
+              <button class="btn btn-ciano btn-sm btn-full" style="margin-top:6px;" onclick="treinar('forca')">+1 (500)</button>
+            </div>
+            <div class="stat-box-dark">
+              <span>EDUCAÇÃO</span>
+              <strong id="p-edu" class="exo" style="font-size:18px;">10</strong>
+              <button class="btn btn-ciano btn-sm btn-full" style="margin-top:6px;" onclick="treinar('educacao')">+1 (500)</button>
+            </div>
+            <div class="stat-box-dark">
+              <span>RESIST.</span>
+              <strong id="p-res" class="exo" style="font-size:18px;">10</strong>
+              <button class="btn btn-ciano btn-sm btn-full" style="margin-top:6px;" onclick="treinar('resistencia')">+1 (500)</button>
+            </div>
+          </div>
+
+          <button class="btn btn-ouro btn-full" onclick="ganharOuro()">
+            <i data-lucide="coins" size="15"></i> Resgatar +50 Ouro (Sandbox)
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- NAVEGAÇÃO (EMBAIXO NO CELULAR, LATERAL NO PC) -->
+  <nav class="nav-bottom">
+    <button class="nav-btn ativo" id="nb-inicio" onclick="abrirAba('inicio')">
+      <i data-lucide="message-square" size="17"></i><span>Início</span>
+    </button>
+    <button class="nav-btn" id="nb-artigos" onclick="abrirAba('artigos')">
+      <i data-lucide="newspaper" size="17"></i><span>Artigos</span>
+    </button>
+    <button class="nav-btn" id="nb-mapas" onclick="abrirAba('mapas')">
+      <i data-lucide="map" size="17"></i><span>Mapas</span>
+    </button>
+    <button class="nav-btn" id="nb-armazem" onclick="abrirAba('armazem')">
+      <i data-lucide="package" size="17"></i><span>Bolsa</span>
+    </button>
+    <button class="nav-btn" id="nb-trabalho" onclick="abrirAba('trabalho')">
+      <i data-lucide="factory" size="17"></i><span>Trabalho</span>
+    </button>
+    <button class="nav-btn" id="nb-guerras" onclick="abrirAba('guerras')">
+      <span class="badge-red">1</span>
+      <i data-lucide="swords" size="17"></i><span>Guerras</span>
+    </button>
+    <button class="nav-btn" id="nb-perfil" onclick="abrirAba('perfil')">
+      <i data-lucide="user" size="17"></i><span>Perfil</span>
+    </button>
+  </nav>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/estado.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
